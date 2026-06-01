@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>作品集</title>
+  <link rel="icon" type="image/png" href="images/site-icon-anime-transparent.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-shell" aria-label="主导航">
+      <a class="brand" href="#home" aria-label="作品集首页">
+        <span class="brand-mark"><img src="images/site-icon-anime-transparent.png" alt=""></span>
+        <span>作品集</span>
+      </a>
+      <div class="nav-links">
+        <a href="#home">首页</a>
+        <a href="#library">作品库</a>
+        <a href="#about">关于</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="featured-section" id="featured">
+      <div class="featured-rail" id="featuredRail" aria-label="精选作品横向展示，可用鼠标拖动"></div>
+    </section>
+
+    <section class="library-section" id="library">
+      <div class="section-title-row library-title">
+        <div>
+          <p class="eyebrow">Search & Categories</p>
+          <h2>作品库</h2>
+          <p>按关键词或分类搜索图片，选择分类后会展示该分类下的全部作品。</p>
+        </div>
+        <div class="result-count" id="resultCount">0 件作品</div>
+      </div>
+
+      <div class="search-panel">
+        <label class="search-box" for="searchInput">
+          <span>搜索</span>
+          <input id="searchInput" type="search" placeholder="输入标题、分类、简介或提示词关键词">
+        </label>
+        <button class="clear-btn" type="button" id="clearSearch">搜索</button>
+      </div>
+
+      <div class="filter-bar" id="filterBar" aria-label="作品分类筛选"></div>
+      <div class="works-grid" id="worksGrid" aria-live="polite"></div>
+      <div class="faction-grid" id="factionGrid" aria-live="polite"></div>
+      <div class="empty-state" id="emptyState" hidden>
+        <strong>没有找到匹配作品</strong>
+        <span>可以换一个关键词，或切换到“全部”分类。</span>
+      </div>
+    </section>
+
+    <section class="about-section" id="about">
+      <div class="about-panel">
+        <p class="eyebrow">About</p>
+        <h2>关于作品集</h2>
+        <p>
+          本作品集主要用于整理和展示 AI 图像生成方向的创作案例，覆盖古风东方、游戏美术、写实影像、赛博科幻和提示词案例等多个方向。每个作品都保留了对应的生成提示词，方便复盘创作思路、优化提示词结构，并用于审美提升、项目汇报和个人网站沉淀。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <strong>作品集</strong>
+      <span>AIGC Visual Works</span>
+    </div>
+    <div class="footer-links">
+      <a href="mailto:1779143082@qq.com">Email：1779143082@qq.com</a>
+      <a href="https://www.jimmyxu1009.com" target="_blank" rel="noreferrer">Website：www.jimmyxu1009.com</a>
+      <a href="https://github.com/jimmyxu1009" target="_blank" rel="noreferrer">GitHub：github.com/jimmyxu1009</a>
+    </div>
+  </footer>
+
+  <div class="modal-overlay" id="workModal" hidden>
+    <article class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" type="button" id="closeModal" aria-label="关闭弹窗">×</button>
+      <div class="modal-visual image-frame">
+        <img class="image-bg" id="modalImageBg" src="" alt="" aria-hidden="true">
+        <img id="modalImage" src="" alt="">
+      </div>
+      <div class="modal-content">
+        <span class="tag" id="modalCategory"></span>
+        <h2 id="modalTitle"></h2>
+        <p id="modalDescription"></p>
+        <div class="tag-list modal-tags" id="modalTags"></div>
+        <div class="prompt-header">
+          <strong>生成提示词</strong>
+          <button class="copy-btn" type="button" id="copyPrompt">复制提示词</button>
+        </div>
+        <pre class="prompt-block"><code id="modalPrompt"></code></pre>
+      </div>
+    </article>
+  </div>
+
+  <div class="modal-overlay" id="factionModal" hidden>
+    <article class="faction-modal-card" role="dialog" aria-modal="true" aria-labelledby="factionTitle">
+      <button class="modal-close" type="button" id="closeFactionModal" aria-label="关闭阵营详情">×</button>
+      <div class="faction-modal-head">
+        <span class="tag">游戏美术 · 阵营资料卡</span>
+        <h2 id="factionTitle"></h2>
+        <p id="factionDescription"></p>
+      </div>
+      <div class="faction-character-list" id="factionCharacterList"></div>
+    </article>
+  </div>
+
+  <div class="lightbox-overlay" id="imageLightbox" hidden>
+    <button class="modal-close" type="button" id="closeLightbox" aria-label="关闭大图">×</button>
+    <img id="lightboxImage" src="" alt="">
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <script src="portfolio-data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

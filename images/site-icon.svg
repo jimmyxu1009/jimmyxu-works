@@ -1,0 +1,26 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="18" y1="14" x2="108" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10131A"/>
+      <stop offset="0.52" stop-color="#2864FF"/>
+      <stop offset="1" stop-color="#13A38F"/>
+    </linearGradient>
+    <linearGradient id="line" x1="34" y1="30" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DDEBFF"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.25 0 0 0 0 0.55 0 0 0 0 1 0 0 0 0.5 0"/>
+      <feBlend in="SourceGraphic"/>
+    </filter>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="30" fill="url(#bg)"/>
+  <rect x="10" y="10" width="108" height="108" rx="30" stroke="rgba(255,255,255,0.42)" stroke-width="2"/>
+  <path d="M39 35H82C90.837 35 98 42.163 98 51V87C98 95.837 90.837 103 82 103H39C30.163 103 23 95.837 23 87V51C23 42.163 30.163 35 39 35Z" fill="rgba(255,255,255,0.14)"/>
+  <path d="M36 30H79C87.837 30 95 37.163 95 46V82C95 90.837 87.837 98 79 98H36C27.163 98 20 90.837 20 82V46C20 37.163 27.163 30 36 30Z" stroke="url(#line)" stroke-width="5"/>
+  <path d="M33 76L47.3 61.7C49.249 59.751 52.41 59.751 54.36 61.7L62 69.34L68.72 62.62C70.67 60.67 73.83 60.67 75.78 62.62L91 77.84V82C91 88.075 86.075 93 80 93H35C28.925 93 24 88.075 24 82V81L33 76Z" fill="rgba(255,255,255,0.82)"/>
+  <circle cx="78" cy="48" r="8" fill="#F7FFFD"/>
+  <path d="M98 25L101.5 35L112 38.5L101.5 42L98 52L94.5 42L84 38.5L94.5 35L98 25Z" fill="#FFFFFF" filter="url(#glow)"/>
+  <path d="M35 20L37 26L43 28L37 30L35 36L33 30L27 28L33 26L35 20Z" fill="#DFF7FF"/>
+</svg>
