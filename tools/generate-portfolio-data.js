@@ -66,11 +66,69 @@ function detectWorkType(name) {
   if (name.includes("三维图")) return "三维图";
   if (name.includes("三视图")) return "三视图";
   if (name.includes("资料卡")) return "角色资料卡";
+  if (name.includes("九宫格") || name.includes("俯视图") || name.includes("全景图")) return "场景图";
+  if (name.includes("场景图")) return "场景图";
   return "场景图";
 }
 
 function characterFromFile(name) {
-  return stripExt(name).replace(/三维图|三视图|资料卡/g, "").trim();
+  return stripExt(name).replace(/三维图|三视图|资料卡|九宫格|俯视图|全景图/g, "").trim();
+}
+
+function extractScenePrompt(text, scene) {
+  // Scene section format: "阵营场景图\n1. 场景名\n\n描述文字\n2. ..."
+  const sceneSection = text.match(/(?:阵营场景图|场景图)[\s\S]*$/);
+  if (!sceneSection) return "";
+  const section = sceneSection[0];
+  const lines = section.split("\n");
+  let inTarget = false;
+  let result = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    // Match "N. 场景名" pattern
+    const headerMatch = trimmed.match(/^\d+\.\s*(.+)$/);
+    if (headerMatch) {
+      if (inTarget) break; // hit next scene
+      if (headerMatch[1].includes(scene) || scene.includes(headerMatch[1])) {
+        inTarget = true;
+        continue;
+      }
+    }
+    if (inTarget && trimmed) {
+      result.push(trimmed);
+    }
+  }
+  return result.join("\n");
+}
+
+function cleanGameDescription(prompt, type) {
+  if (!prompt) return "";
+  if (type !== "场景图") {
+    // Remove the first sentence (technical rendering prefix)
+    const dot = prompt.indexOf("。");
+    const afterFirstSentence = (dot > 0 && dot < 200) ? prompt.slice(dot + 1).trim() : prompt;
+    // Remove character name intro prefix (角色名为**"..."**， or 角色为"..."的...， etc.)
+    const cleaned = afterFirstSentence.replace(/^角色[^，,。\n]+[，,。、]?\s*/, "");
+    return cleaned || prompt;
+  }
+  // For scenes: strip the "3D写实风格" / "画面风格" setup sentence
+  const cleaned = prompt.replace(/^(?:3D写实风格|画面风格)[^。]*?。\s*/, "");
+  return cleaned || prompt;
+}
+
+function extractFactionKeywords(roleText, faction) {
+  const escaped = escapeRegex(faction);
+  const section = roleText.match(new RegExp(`[\\s\\S]{0,100}${escaped}[\\s\\S]{0,300}`));
+  if (!section) return [];
+  const kwMatch = section[0].match(/关键词[\s\S]{0,5}[：:]\s*([^\n]+)/);
+  if (!kwMatch) return [];
+  return kwMatch[1].trim().split(/[、,，\s]+/).filter(Boolean);
+}
+
+function factionDescription(faction) {
+  if (faction === "银阙幽庭") return "银白与月辉笼罩的神秘神殿阵营，以霜月为图腾，银灰与玄黑交织出清冷孤高的宿命感。幽庭深处，禁卫肃立，司命低语，月羽审判台俯瞰云海——这是一个关于秩序、宿命与秘密的阵营。";
+  if (faction === "炽曜天阙") return "赤金与太阳光辉交织的威严天宫阵营，以神火为信仰，赤金与朱砂诠释着荣耀与秩序。天阙之上，金乌展翅，铸官锻造神兵，巡猎台空骑出征——这是一个关于力量、荣光与神圣的阵营。";
+  return `${faction}东方幻想世界观阵营设定。`;
 }
 
 function descriptionForAncient(title) {
@@ -91,7 +149,7 @@ function descriptionForGame(faction, character, type) {
   if (type === "角色资料卡") {
     return `${faction}阵营角色“${character}”的角色资料卡，包含角色视图、服装拆解、装备设定、色板与世界观信息。`;
   }
-  return `${faction}阵营的场景设定图，用于展示世界观空间、建筑氛围和阵营视觉基调。`;
+  return `${faction}阵营场景“${character}”的场景设定图，用于展示世界观空间、建筑氛围和阵营视觉基调。`;
 }
 
 function uniqueTags(tags) {
@@ -183,6 +241,12 @@ const gameFactions = fs.readdirSync(gameDir)
         || factionText;
       const promptParts = [characterPrompt];
 
+      // For scene images, try extracting prompt from scene section
+      if (type === "场景图" && (!characterPrompt || characterPrompt === factionText)) {
+        const sp = extractScenePrompt(factionText, character);
+        if (sp) promptParts[0] = sp;
+      }
+
       if (type === "角色资料卡" && commonCardPrompt) {
         promptParts.push(`资料卡通用要求：\n${commonCardPrompt}`);
       }
@@ -196,6 +260,7 @@ const gameFactions = fs.readdirSync(gameDir)
         character,
         workType: type,
         description: descriptionForGame(faction, character, type),
+        cleanDescription: cleanGameDescription(promptParts[0], type),
         tags: gameTags(faction, character, type),
         prompt: promptParts.join("\n\n")
       };
@@ -206,7 +271,8 @@ const gameFactions = fs.readdirSync(gameDir)
         characterMap.set(character, {
           name: character,
           role: "",
-          description: `${faction}阵营角色“${character}”，当前已整理三维图、三视图与角色资料卡，后续可继续添加场景图或装备设定。`,
+          type: type,
+          description: type === "场景图" ? `${faction}阵营场景“${character}”，包含九宫格、俯视图、全景图等视角的场景设定图，用于展示世界观空间与阵营视觉基调。` : `${faction}阵营角色“${character}”，当前已整理三维图、三视图与角色资料卡，后续可继续添加场景图或装备设定。`,
           works: []
         });
       }
@@ -214,7 +280,11 @@ const gameFactions = fs.readdirSync(gameDir)
       characterMap.get(character).works.push(work.id);
     }
 
-    const coverId = [...characterMap.values()][0]?.works[0];
+    // Pick first non-scene character work for cover; fallback to first work
+    const allCovers = [...characterMap.values()];
+    const roleCover = allCovers.find(e => e.type !== "场景图");
+    const coverEntry = roleCover || allCovers[0];
+    const coverId = coverEntry?.works[0];
     const coverWork = works.find((work) => work.id === coverId);
 
     return {
@@ -222,7 +292,8 @@ const gameFactions = fs.readdirSync(gameDir)
       name: faction,
       category: "游戏美术",
       cover: coverWork?.image || "",
-      description: `${faction}是游戏美术方向的阵营设定资料卡，收录该阵营角色三维图、三视图、角色资料卡，并预留后续场景图扩展。`,
+      description: factionDescription(faction),
+      keywords: extractFactionKeywords(rolePromptText, faction),
       prompt: factionText,
       characters: [...characterMap.values()]
     };

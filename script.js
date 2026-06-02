@@ -28,10 +28,13 @@ const modalCategory = document.querySelector("#modalCategory");
 const modalDescription = document.querySelector("#modalDescription");
 const modalTags = document.querySelector("#modalTags");
 const modalPrompt = document.querySelector("#modalPrompt");
+const modalIntro = document.querySelector("#modalIntro");
+const modalIntroSection = document.querySelector("#modalIntroSection");
 const factionModal = document.querySelector("#factionModal");
 const closeFactionModalButton = document.querySelector("#closeFactionModal");
 const factionTitle = document.querySelector("#factionTitle");
 const factionDescription = document.querySelector("#factionDescription");
+const factionKeywordsEl = document.querySelector("#factionKeywords");
 const factionCharacterList = document.querySelector("#factionCharacterList");
 const imageLightbox = document.querySelector("#imageLightbox");
 const closeLightboxButton = document.querySelector("#closeLightbox");
@@ -196,6 +199,15 @@ function openModal(work) {
     ? `${work.category} · ${work.series} · ${work.workType}`
     : work.category;
   modalDescription.textContent = work.description;
+  // Show/hide clean description intro for game works
+  if (work.category === "游戏美术" && work.cleanDescription) {
+    modalIntro.textContent = work.cleanDescription;
+    modalIntroSection.hidden = false;
+    modalIntroSection.querySelector(".intro-label").textContent =
+      work.workType === "场景图" ? "场景介绍" : "角色介绍";
+  } else {
+    modalIntroSection.hidden = true;
+  }
   modalTags.innerHTML = renderTags(work.tags);
   modalPrompt.textContent = work.prompt;
   modalImageBg.src = work.image;
@@ -218,6 +230,9 @@ function closeModal() {
 function openFactionModal(faction) {
   factionTitle.textContent = faction.name;
   factionDescription.textContent = faction.description;
+  factionKeywordsEl.innerHTML = (faction.keywords || []).map(k =>
+    `<span class="tag tag-keyword">${k}</span>`
+  ).join("");
   factionCharacterList.innerHTML = faction.characters.map((character) => {
     const characterWorks = character.works
       .map(getWorkById)
