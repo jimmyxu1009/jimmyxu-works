@@ -266,6 +266,62 @@ h2 {
   object-fit: cover;
 }
 
+.wide-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(420px, 46vw);
+  gap: 18px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 2px 0 18px;
+  margin-bottom: 20px;
+  cursor: grab;
+  scrollbar-width: none;
+}
+
+.wide-rail[hidden] {
+  display: none;
+}
+
+.wide-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.wide-rail.dragging {
+  cursor: grabbing;
+}
+
+.wide-card {
+  height: clamp(260px, 34vh, 390px);
+  overflow: hidden;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.wide-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-hover);
+}
+
+.wide-card .image-frame,
+.wide-card img {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.wide-card .image-frame::after {
+  display: none;
+}
+
+.wide-card .image-frame img:not(.image-bg) {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+
 .section-title-row p {
   margin-bottom: 0;
   max-width: 680px;
@@ -945,6 +1001,10 @@ h2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .wide-rail {
+    grid-auto-columns: minmax(330px, 78vw);
+  }
+
   .faction-grid {
     grid-template-columns: 1fr;
   }
@@ -1008,6 +1068,10 @@ h2 {
 
   .rail-card {
     height: 460px;
+  }
+
+  .wide-card {
+    height: 260px;
   }
 
   .works-grid {

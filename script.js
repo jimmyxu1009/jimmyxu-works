@@ -8,10 +8,11 @@
 
 const works = window.portfolioWorks || [];
 const gameFactions = window.gameFactions || [];
-const categories = ["全部", "古风东方", "游戏美术", "写实影像"];
+const categories = ["全部", "古风东方", "场景视觉", "游戏美术", "写实影像"];
 
 const featuredRail = document.querySelector("#featuredRail");
 const filterBar = document.querySelector("#filterBar");
+const wideRail = document.querySelector("#wideRail");
 const factionGrid = document.querySelector("#factionGrid");
 const worksGrid = document.querySelector("#worksGrid");
 const emptyState = document.querySelector("#emptyState");
@@ -52,6 +53,13 @@ let activeRailCard = null;
 let autoRailFrame = null;
 let railPaused = false;
 let lastRailTime = 0;
+let isWideDragging = false;
+let wideDragStartX = 0;
+let wideDragStartScroll = 0;
+let activeWideCard = null;
+let autoWideFrame = null;
+let widePaused = false;
+let lastWideTime = 0;
 
 function shuffleWorks(items) {
   return [...items].sort(() => Math.random() - 0.5);
@@ -88,7 +96,7 @@ function renderTags(tags = [], limit = tags.length) {
 
 function isFeaturedCandidate(work) {
   const wideKeywords = ["侧躺", "江上", "场景", "资料卡", "三视图", "三维图"];
-  return work.category !== "游戏美术" && !wideKeywords.some((keyword) => work.title.includes(keyword));
+  return work.category !== "游戏美术" && work.category !== "场景视觉" && !wideKeywords.some((keyword) => work.title.includes(keyword));
 }
 
 function renderFeaturedRail() {
@@ -104,7 +112,38 @@ function renderFeaturedRail() {
   `).join("");
 
   prepareImageFallbacks();
+  const cardWidth = featuredRail.querySelector(".rail-card")?.offsetWidth || 0;
+  if (cardWidth && featuredWorks.length > 1) {
+    featuredRail.scrollLeft = Math.floor(Math.random() * featuredWorks.length) * cardWidth;
+  }
   startRailAutoScroll();
+}
+
+function getWideWorksForCurrentView() {
+  return works.filter((work) => work.category !== "游戏美术" && work.isWide);
+}
+
+function renderWideRail() {
+  const wideWorks = shuffleWorks(getWideWorksForCurrentView());
+  wideRail.hidden = wideWorks.length === 0;
+
+  if (!wideWorks.length) {
+    wideRail.innerHTML = "";
+    cancelAnimationFrame(autoWideFrame);
+    return;
+  }
+
+  const loopWorks = [...wideWorks, ...wideWorks];
+  wideRail.innerHTML = loopWorks.map((work) => `
+    <article class="wide-card" data-id="${work.id}">
+      <div class="image-frame" data-title="${work.title}">
+        <img src="${work.image}" alt="${work.title}" data-fallback="${work.title}">
+      </div>
+    </article>
+  `).join("");
+
+  prepareImageFallbacks();
+  startWideAutoScroll();
 }
 
 function renderFilters() {
@@ -237,7 +276,7 @@ function openFactionModal(faction) {
     const characterWorks = character.works
       .map(getWorkById)
       .filter(Boolean)
-      .sort((a, b) => ["三维图", "三视图", "角色资料卡", "场景图"].indexOf(a.workType) - ["三维图", "三视图", "角色资料卡", "场景图"].indexOf(b.workType));
+      .sort((a, b) => ["三维图", "三视图", "角色资料卡", "场景九宫格", "场景俯视图", "场景全景图", "场景图"].indexOf(a.workType) - ["三维图", "三视图", "角色资料卡", "场景九宫格", "场景俯视图", "场景全景图", "场景图"].indexOf(b.workType));
 
     return `
       <section class="character-block">
@@ -308,6 +347,34 @@ function startRailAutoScroll() {
   };
 
   autoRailFrame = requestAnimationFrame(animate);
+}
+
+function startWideAutoScroll() {
+  cancelAnimationFrame(autoWideFrame);
+  lastWideTime = 0;
+
+  const loopPoint = () => wideRail.scrollWidth / 2;
+  if (wideRail.scrollLeft === 0) {
+    wideRail.scrollLeft = Math.max(0, loopPoint() - wideRail.clientWidth);
+  }
+
+  const animate = (time) => {
+    if (!lastWideTime) lastWideTime = time;
+    const deltaTime = time - lastWideTime;
+    lastWideTime = time;
+
+    if (!widePaused && !wideRail.classList.contains("dragging")) {
+      wideRail.scrollLeft -= deltaTime * 0.045;
+
+      if (wideRail.scrollLeft <= 0) {
+        wideRail.scrollLeft = Math.max(0, loopPoint() - wideRail.clientWidth);
+      }
+    }
+
+    autoWideFrame = requestAnimationFrame(animate);
+  };
+
+  autoWideFrame = requestAnimationFrame(animate);
 }
 
 async function copyPrompt() {
@@ -440,6 +507,48 @@ featuredRail.addEventListener("pointerleave", () => {
   }, 80);
 });
 
+wideRail.addEventListener("pointerdown", (event) => {
+  widePaused = true;
+  isWideDragging = false;
+  activeWideCard = event.target.closest(".wide-card");
+  wideDragStartX = event.clientX;
+  wideDragStartScroll = wideRail.scrollLeft;
+  wideRail.classList.add("dragging");
+  wideRail.setPointerCapture(event.pointerId);
+});
+
+wideRail.addEventListener("pointermove", (event) => {
+  if (!wideRail.classList.contains("dragging")) return;
+  const delta = event.clientX - wideDragStartX;
+  if (Math.abs(delta) > 18) isWideDragging = true;
+  wideRail.scrollLeft = wideDragStartScroll - delta;
+});
+
+wideRail.addEventListener("pointerup", (event) => {
+  const shouldOpen = activeWideCard && !isWideDragging;
+  const work = shouldOpen ? getWorkById(activeWideCard.dataset.id) : null;
+
+  wideRail.classList.remove("dragging");
+  wideRail.releasePointerCapture(event.pointerId);
+  widePaused = false;
+  activeWideCard = null;
+
+  if (work) openLightbox(work);
+
+  setTimeout(() => {
+    isWideDragging = false;
+  }, 80);
+});
+
+wideRail.addEventListener("pointerleave", () => {
+  widePaused = false;
+  wideRail.classList.remove("dragging");
+  activeWideCard = null;
+  setTimeout(() => {
+    isWideDragging = false;
+  }, 80);
+});
+
 closeModalButton.addEventListener("click", closeModal);
 closeFactionModalButton.addEventListener("click", closeFactionModal);
 closeLightboxButton.addEventListener("click", closeLightbox);
@@ -465,5 +574,6 @@ document.addEventListener("keydown", (event) => {
 });
 
 renderFeaturedRail();
+renderWideRail();
 renderFilters();
 renderWorks();
